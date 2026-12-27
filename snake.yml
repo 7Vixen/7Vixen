@@ -1,0 +1,44 @@
+name: Generate Snake
+
+# Generates the violet contribution snake (light + dark SVG) and pushes it
+# to the "output" branch. The README then loads it from:
+#   https://raw.githubusercontent.com/7Vixen/7Vixen/output/snake.svg
+#   https://raw.githubusercontent.com/7Vixen/7Vixen/output/snake-dark.svg
+
+on:
+  # regenerate every day at 00:00 UTC (01:00 heure d'Alger)
+  schedule:
+    - cron: "0 0 * * *"
+
+  # allows a manual run from the Actions tab (first run)
+  workflow_dispatch:
+
+  # regenerate on every push to the profile repo
+  push:
+    branches: [main, master]
+
+jobs:
+  generate:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Generate violet snake (light + dark)
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          # color_snake = la tête du serpent
+          # color_dots = 5 couleurs : 0 contribution → contribution max
+          outputs: |
+            dist/snake.svg?color_snake=#7e22ce&color_dots=#ede9fe,#ddd6fe,#c084fc,#9333ea,#6b21a8
+            dist/snake-dark.svg?color_snake=#e879f9&color_dots=#1a1026,#3b1d6e,#6d28d9,#a855f7,#f0abfc
+
+      - name: Push SVGs to the "output" branch
+        uses: crazy-max/ghaction-github-pages@v5.1.0
+        with:
+          target_branch: output
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
